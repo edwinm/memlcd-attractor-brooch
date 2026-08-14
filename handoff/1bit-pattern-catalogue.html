@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sixteen ways to fill 3 KB — generative patterns for a SHARP Memory LCD brooch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sheet:#E2E4DA;
+    --well:#D2D6C8;
+    --lcd:#A8AEA0;
+    --pixel:#0F1108;
+    --ink:#1A1D14;
+    --muted:#5D6252;
+    --accent:#2739C4;
+    --hair:rgba(26,29,20,.18);
+    --hair-soft:rgba(26,29,20,.09);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--sheet);
+    color:var(--ink);
+    font-family:"Newsreader",Georgia,serif;
+    font-size:17px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 72px}
+  .eyebrow{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);
+  }
+  h1{
+    font-family:"Syne",system-ui,sans-serif;
+    font-weight:800;
+    font-size:clamp(30px,7vw,58px);
+    line-height:.98;
+    letter-spacing:-.02em;
+    margin:10px 0 12px;
+  }
+  h1 em{font-family:"Newsreader",serif;font-weight:300;font-style:italic;letter-spacing:0}
+  .lede{max-width:52ch;color:var(--ink);font-size:18px;margin:0 0 22px}
+  .rule{height:1px;background:var(--hair);margin:26px 0}
+
+  /* ---- hero brooch ---- */
+  .stage{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
+  @media(min-width:820px){.stage{grid-template-columns:minmax(280px,420px) 1fr;gap:38px}}
+
+  .brooch{
+    position:relative;
+    padding:14px;
+    border-radius:18px;
+    background:linear-gradient(147deg,#F2F3EE 0%,#BCC0B2 22%,#E9EBE3 48%,#9DA294 74%,#DCDED4 100%);
+    box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 10px 24px -12px rgba(26,29,20,.55);
+  }
+  .brooch::after{ /* FPC ribbon tail */
+    content:"";position:absolute;left:50%;bottom:-13px;width:38%;height:14px;
+    transform:translateX(-50%);
+    background:repeating-linear-gradient(90deg,#8A8F80 0 2px,#B6BAAC 2px 4px);
+    border-radius:0 0 4px 4px;z-index:-1;
+  }
+  .glass{
+    border-radius:8px;overflow:hidden;background:var(--lcd);
+    box-shadow:0 0 0 1px rgba(26,29,20,.35) inset;
+    display:block;
+  }
+  canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+
+  .meta h2{
+    font-family:"Syne",sans-serif;font-weight:800;font-size:28px;
+    margin:0 0 4px;letter-spacing:-.01em;
+  }
+  .formula{
+    font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.7;
+    color:var(--ink);background:var(--well);
+    border-left:2px solid var(--accent);
+    padding:10px 12px;margin:12px 0;white-space:pre-wrap;word-break:break-word;
+  }
+  dl.spec{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0 0;
+    font-family:"IBM Plex Mono",monospace;font-size:12px}
+  dl.spec dt{color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  dl.spec dd{margin:0}
+
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+  button,select{
+    font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.04em;
+    color:var(--ink);background:transparent;
+    border:1px solid var(--hair);border-radius:999px;
+    padding:8px 14px;cursor:pointer;
+  }
+  button:hover,select:hover{border-color:var(--ink)}
+  button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#F2F3EE}
+  button:focus-visible,select:focus-visible,.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ---- grid ---- */
+  .gridhead{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:44px}
+  .gridhead h3{font-family:"Syne",sans-serif;font-weight:600;font-size:20px;margin:0}
+  .grid{
+    display:grid;gap:18px;margin-top:18px;
+    grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+  }
+  .card{
+    display:flex;flex-direction:column;gap:8px;text-align:left;
+    background:transparent;border:0;border-radius:0;padding:0;cursor:pointer;
+  }
+  .card .glass{box-shadow:0 0 0 1px var(--hair) inset;border-radius:4px}
+  .card[aria-current="true"] .glass{box-shadow:0 0 0 2px var(--accent) inset}
+  .card .name{font-family:"Syne",sans-serif;font-weight:600;font-size:15px;letter-spacing:-.005em}
+  .card .note{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);line-height:1.45}
+  .cost{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10px;
+    letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;border:1px solid var(--hair);border-radius:3px}
+  .cost.light{color:var(--muted)}
+  .cost.mid{color:var(--ink)}
+  .cost.heavy{color:var(--accent);border-color:var(--accent)}
+
+  .notes{margin-top:56px;display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}
+  @media(min-width:820px){.notes{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 44px}}
+  .notes h4{font-family:"Syne",sans-serif;font-weight:600;font-size:16px;margin:0 0 6px}
+  .notes p,.notes li{font-size:15.5px}
+  .notes ul{margin:0;padding-left:18px}
+  a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">SHARP Memory LCD · 1 bit per pixel · no grey, no backlight, no frame buffer on the panel</p>
+  <h1>Sixteen ways<br>to fill <em>3 kilobytes</em></h1>
+  <p class="lede">Every pattern below is computed from a seed and a handful of parameters — no bitmaps stored. Tap one to load it into the brooch. Everything renders here exactly as the panel would show it: one bit per pixel, hard edges, ordered dithering where a continuous field has to become black or nothing.</p>
+
+  <div class="stage">
+    <div>
+      <div class="brooch"><canvas id="hero" class="glass"></canvas></div>
+      <div class="controls">
+        <button id="reseed">new seed</button>
+        <button id="next">next pattern</button>
+        <button id="auto" aria-pressed="false">auto-advance</button>
+        <button id="invert" aria-pressed="false">invert</button>
+        <select id="res" aria-label="Panel resolution">
+          <option value="168x144">168 × 144 — LS013B7DH05, 1.3″</option>
+          <option value="128x128">128 × 128 — LS013B7DH03, 1.28″</option>
+          <option value="96x96">96 × 96 — LS013B4DN04</option>
+          <option value="400x240">400 × 240 — LS027B7DH01, 2.7″</option>
+        </select>
+      </div>
+    </div>
+    <div class="meta">
+      <p class="eyebrow" id="hero-kind">pattern</p>
+      <h2 id="hero-name">—</h2>
+      <p id="hero-desc" style="margin:0;max-width:46ch"></p>
+      <div class="formula" id="hero-formula"></div>
+      <dl class="spec">
+        <dt>seed</dt><dd id="hero-seed">—</dd>
+        <dt>params</dt><dd id="hero-params">—</dd>
+        <dt>cost</dt><dd id="hero-cost">—</dd>
+        <dt>extra ram</dt><dd id="hero-ram">—</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="gridhead">
+    <h3>The catalogue</h3>
+    <p class="eyebrow" id="gridres">rendered at panel resolution</p>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="rule"></div>
+  <div class="notes">
+    <div>
+      <h4>Why these and not photos</h4>
+      <p>The panel is strictly bi-level: a pixel is black or it is reflective grey. Line art, curves and stippled point clouds survive that; smooth gradients do not, unless you dither them — which is what the interference and flow-field patterns do here with an 8×8 Bayer matrix.</p>
+    </div>
+    <div>
+      <h4>What it costs on an ESP32</h4>
+      <ul>
+        <li>Frame buffer is 3 KB at 168×144 — trivial next to 320 KB of SRAM.</li>
+        <li>Point-cloud patterns want a density buffer: 24 KB as <code>uint8</code>, or accumulate straight into 1 bit and accept a sparser look.</li>
+        <li>ESP32 and ESP32-S3 have a single-precision FPU; ESP32-C3/C6 do not, so <code>float</code> trig there is soft-emulated and 10–40× slower. Pick S3 for the attractor and interference patterns, or move to fixed-point.</li>
+        <li>At one frame every two minutes, compute is irrelevant to battery life — the sleep current of your board dominates.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>The one hardware gotcha</h4>
+      <p>VCOM must keep alternating even when the image never changes, or DC bias builds up in the panel and damages it. Either toggle it in software at ≈1 Hz, or drive EXTCOMIN from a timer/PWM pin — which is what lets the ESP32 stay in deep sleep between frames.</p>
+    </div>
+    <div>
+      <h4>Composing a brooch</h4>
+      <p>Two minutes per frame means roughly 700 frames a day. Sequence the catalogue rather than shuffling it: pair the same family across consecutive frames, or walk one parameter slowly so the piece reads as one evolving object instead of a screensaver.</p>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* ------------------------------------------------------------------
+   1-bit framebuffer — deliberately written the way you'd write it in
+   C on the ESP32: a byte-per-pixel scratch, Bresenham, no anti-aliasing.
+------------------------------------------------------------------- */
+const TAU = Math.PI * 2;
+
+class Bitmap {
+  constructor(w, h) { this.w = w; this.h = h; this.px = new Uint8Array(w * h); }
+  clear() { this.px.fill(0); }
+  set(x, y) {
+    x = x | 0; y = y | 0;
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    this.px[y * this.w + x] = 1;
+  }
+  line(x0, y0, x1, y1) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    let dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    let dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (let guard = 0; guard < 4096; guard++) {
+      this.set(x0, y0);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+  poly(pts, close = false) {
+    for (let i = 1; i < pts.length; i++) this.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+    if (close && pts.length > 2) this.line(pts[pts.length - 1][0], pts[pts.length - 1][1], pts[0][0], pts[0][1]);
+  }
+  disc(cx, cy, r) {
+    const r2 = r * r;
+    for (let y = Math.floor(cy - r); y <= cy + r; y++)
+      for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+        const dx = x - cx, dy = y - cy;
+        if (dx * dx + dy * dy <= r2) this.set(x, y);
+      }
+  }
+  ring(cx, cy, r) {
+    const steps = Math.max(12, (TAU * r) | 0);
+    let px = cx + r, py = cy;
+    for (let i = 1; i <= steps; i++) {
+      const a = i / steps * TAU, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+      this.line(px, py, x, y); px = x; py = y;
+    }
+  }
+}
+
+/* mulberry32 — 32-bit, one multiply-xorshift, cheap enough for an MCU */
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const pick = (r, arr) => arr[(r() * arr.length) | 0];
+const between = (r, a, b) => a + r() * (b - a);
+
+/* ordered dither: continuous field -> 1 bit, no error diffusion needed */
+const BAYER = [
+   0, 32,  8, 40,  2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26,
+  12, 44,  4, 36, 14, 46,  6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
+   3, 35, 11, 43,  1, 33,  9, 41, 51, 19, 59, 27, 49, 17, 57, 25,
+  15, 47,  7, 39, 13, 45,  5, 37, 63, 31, 55, 23, 61, 29, 53, 21,
+];
+const bayerAt = (x, y) => (BAYER[(y & 7) * 8 + (x & 7)] + 0.5) / 64;
+
+function ditherField(bmp, fn) {
+  for (let y = 0; y < bmp.h; y++)
+    for (let x = 0; x < bmp.w; x++)
+      if (fn(x, y) > bayerAt(x, y)) bmp.px[y * bmp.w + x] = 1;
+}
+
+/* density accumulation for point clouds, then tone-mapped + dithered */
+function densityToBits(bmp, acc, gain) {
+  for (let i = 0, n = acc.length; i < n; i++) {
+    if (!acc[i]) continue;
+    const v = 1 - Math.exp(-acc[i] * gain);
+    const x = i % bmp.w, y = (i / bmp.w) | 0;
+    if (v > bayerAt(x, y) * 0.92) bmp.px[i] = 1;
+  }
+}
+
+/* Run a 2-D map, auto-frame it, and report how much of the panel it touched.
+   Random attractor parameters often collapse to a fixed point, so the caller
+   retries until coverage is interesting — on the MCU you'd ship a shortlist. */
+function plotOrbit(b, step, iters) {
+  let x = 0.1, y = 0.1;
+  let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+  for (let i = 0; i < 6000; i++) {
+    [x, y] = step(x, y);
+    if (i < 200) continue;
+    if (x < minx) minx = x; if (x > maxx) maxx = x;
+    if (y < miny) miny = y; if (y > maxy) maxy = y;
+  }
+  const spanX = maxx - minx, spanY = maxy - miny;
+  if (!(spanX > 1e-3 && spanY > 1e-3)) return { coverage: 0 };
+  const sc = Math.min((b.w - 5) / spanX, (b.h - 5) / spanY);
+  const ox = (b.w - spanX * sc) / 2, oy = (b.h - spanY * sc) / 2;
+  const acc = new Uint16Array(b.w * b.h);
+  let touched = 0;
+  x = 0.1; y = 0.1;
+  for (let i = 0; i < iters; i++) {
+    [x, y] = step(x, y);
+    if (i < 200) continue;
+    const px = ((x - minx) * sc + ox) | 0, py = ((y - miny) * sc + oy) | 0;
+    if (px >= 0 && py >= 0 && px < b.w && py < b.h) {
+      if (acc[py * b.w + px] === 0) touched++;
+      acc[py * b.w + px]++;
+    }
+  }
+  /* auto-exposure: aim for the average-density pixel to land mid-grey */
+  return { acc, coverage: touched / (b.w * b.h), gain: 0.42 * touched / iters };
+}
+
+/* cheap value noise: hash lattice + smoothstep, ~what you'd port to C */
+function noiseFactory(seed) {
+  const hash = (x, y) => {
+    let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 2246822519);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const s = t => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = s(x - xi), yf = s(y - yi);
+    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+    return (a + (b - a) * xf) * (1 - yf) + (c + (d - c) * xf) * yf;
+  };
+}
+
+const ITERS = b => Math.min(200000, Math.max(40000, b.w * b.h * 4));
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
+
+/* ------------------------------------------------------------------
+   The catalogue. Each entry returns a params object it wants shown.
+------------------------------------------------------------------- */
+const PATTERNS = [
+  {
+    id: 'spiro', name: 'Spirograph', kind: 'closed curve',
+    note: 'hypotrochoid, one polyline',
+    desc: 'A pen at distance d on a small gear of radius r rolling inside a ring of radius R. Integer R and r make the curve close exactly, which is what keeps it crisp on a 1-bit panel.',
+    formula: 'x = (R−r)·cos t + d·cos((R−r)/r · t)\ny = (R−r)·sin t − d·sin((R−r)/r · t)',
+    cost: 'light', ram: 'none — one point at a time',
+    costNote: '≈3 k sin/cos, <2 ms',
+    draw(b, r) {
+      const S = Math.min(b.w, b.h) / 2 - 3;
+      const R = (between(r, 40, 96)) | 0;
+      let rr = (between(r, 9, 45)) | 0;
+      if (rr === R) rr = R - 7;
+      const d = between(r, 0.35, 1.0) * rr * between(r, 1.0, 2.2);
+      const k = R / gcd(R, rr);
+      const scale = S / (R - rr + d);
+      const steps = Math.min(6000, 220 * k);
+      const cx = b.w / 2, cy = b.h / 2;
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps * TAU * (rr / gcd(R, rr));
+        pts.push([
+          cx + scale * ((R - rr) * Math.cos(t) + d * Math.cos((R - rr) / rr * t)),
+          cy + scale * ((R - rr) * Math.sin(t) - d * Math.sin((R - rr) / rr * t)),
+        ]);
+      }
+      b.poly(pts, true);
+      return `R=${R} r=${rr} d=${fmt(d)}`;
+    },
+  },
+  {
+    id: 'rose', name: 'Rose curve', kind: 'flower',
+    note: 'rhodonea, r = cos(kθ)',
+    desc: 'The classic mathematical flower. A rational k = n/d sets the petal count: odd n gives n petals, even n gives 2n. Drawn as a few offset copies so the petals read as filled outlines rather than hairlines.',
+    formula: 'r(θ) = a · cos(n/d · θ)\nθ ∈ [0, d·2π)',
+    cost: 'light', ram: 'none',
+    costNote: '≈4 k sin/cos, <3 ms',
+    draw(b, r) {
+      const K = [[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],[8,1],[9,1],[3,2],[5,2],[7,2],[9,2],[4,3],[5,3],[7,3],[8,3],[5,4],[7,4],[9,4],[11,5],[13,6]];
+      const [n, d] = pick(r, K);
+      const layers = 2 + ((r() * 3) | 0);
+      const S = Math.min(b.w, b.h) / 2 - 4;
+      const cx = b.w / 2, cy = b.h / 2;
+      for (let L = 0; L < layers; L++) {
+        const a = S * (1 - L * between(r, 0.14, 0.24));
+        const phase = L * between(r, 0.0, 0.12);
+        const steps = 1400;
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps * TAU * d;
+          const rad = a * Math.cos(n / d * t + phase);
+          pts.push([cx + rad * Math.cos(t), cy + rad * Math.sin(t)]);
+        }
+        b.poly(pts, true);
+      }
+      b.disc(cx, cy, between(r, 1.5, 3.5));
+      return `k=${n}/${d} · ${layers} layers`;
+    },
+  },
+  {
+    id: 'superformula', name: 'Superformula', kind: 'flower',
+    note: 'Gielis, 6 parameters',
+    desc: 'Gielis’ 1997 generalisation of the superellipse. Six numbers cover starfish, petals, polygons and everything between, so a single routine gives you an endless botanical set.',
+    formula: 'r(φ) = ( |cos(mφ/4)/a|^n₂ + |sin(mφ/4)/b|^n₃ )^(−1/n₁)',
+    cost: 'light', ram: 'none',
+    costNote: '≈5 k pow+trig, ~6 ms',
+    draw(b, r) {
+      const PRESETS = [
+        [3, 4.5, 10, 10], [4, 12, 15, 15], [5, 2, 7, 7], [6, 1, 7, 8],
+        [7, 3, 4, 17], [8, 1, 1, 8], [5, 4, 4, 4], [16, 1, 1, 1],
+        [6, 6, 5.5, 6], [10, 2, 5, 5], [9, 1.5, 3, 3], [3, 5, 18, 18],
+        [12, 1, 1, 1], [14, 0.9, 1.2, 1.2], [11, 2.5, 8, 8],
+      ];
+      const P = pick(r, PRESETS);
+      const m = P[0];
+      const n1 = P[1] * between(r, .85, 1.2), n2 = P[2] * between(r, .8, 1.25), n3 = P[3] * between(r, .8, 1.25);
+      const rings = 2 + ((r() * 4) | 0);
+      const cx = b.w / 2, cy = b.h / 2, S = Math.min(b.w, b.h) / 2 - 4;
+      for (let k = 0; k < rings; k++) {
+        const sc = S * (1 - k / (rings + 0.6));
+        const pts = []; let maxr = 0; const raw = [];
+        for (let i = 0; i <= 720; i++) {
+          const p = i / 720 * TAU;
+          const t1 = Math.pow(Math.abs(Math.cos(m * p / 4)), n2);
+          const t2 = Math.pow(Math.abs(Math.sin(m * p / 4)), n3);
+          const rad = Math.pow(t1 + t2, -1 / n1);
+          raw.push([p, rad]); if (isFinite(rad)) maxr = Math.max(maxr, rad);
+        }
+        for (const [p, rad] of raw) {
+          const q = Math.min(rad, maxr) / maxr * sc;
+          pts.push([cx + q * Math.cos(p + k * 0.12), cy + q * Math.sin(p + k * 0.12)]);
+        }
+        b.poly(pts, true);
+      }
+      return `m=${m} n=${fmt(n1)},${fmt(n2)},${fmt(n3)}`;
+    },
+  },
+  {
+    id: 'phyllotaxis', name: 'Phyllotaxis', kind: 'flower',
+    note: 'golden angle 137.508°',
+    desc: 'Sunflower seed packing: each seed sits one golden angle further round and √i further out. Detuning the angle by a hundredth of a degree swings the visible spirals through the whole Fibonacci series.',
+    formula: 'θᵢ = i · 137.508°\nrᵢ = c·√i',
+    cost: 'light', ram: 'none',
+    costNote: '≈900 dots, ~3 ms',
+    draw(b, r) {
+      const n = (between(r, 320, 900)) | 0;
+      const detune = between(r, -0.35, 0.35);
+      const ang = (137.508 + detune) * Math.PI / 180;
+      const S = Math.min(b.w, b.h) / 2 - 4;
+      const c = S / Math.sqrt(n);
+      const cx = b.w / 2, cy = b.h / 2;
+      const grow = r() < 0.5;
+      for (let i = 1; i <= n; i++) {
+        const rad = c * Math.sqrt(i), a = i * ang;
+        const dr = grow ? 0.4 + (i / n) * 2.0 : 2.4 - (i / n) * 1.7;
+        b.disc(cx + rad * Math.cos(a), cy + rad * Math.sin(a), dr);
+      }
+      return `n=${n} · Δangle ${fmt(detune)}°`;
+    },
+  },
+  {
+    id: 'harmonograph', name: 'Harmonograph', kind: 'closed curve',
+    note: '4 damped oscillators',
+    desc: 'A Victorian drawing machine: two pendulums per axis, each decaying exponentially. Frequencies near small integer ratios give lace; detuning them slightly makes the figure precess and fill in.',
+    formula: 'x(t) = Σ Aᵢ·sin(fᵢt + pᵢ)·e^(−dᵢt)\ny(t) likewise',
+    cost: 'light', ram: 'none',
+    costNote: '≈8 k sin, ~5 ms',
+    draw(b, r) {
+      const f = () => ((1 + (r() * 5 | 0)) + between(r, -0.02, 0.02));
+      const F = [f(), f(), f(), f()];
+      const P = [r() * TAU, r() * TAU, r() * TAU, r() * TAU];
+      const dd = () => between(r, .00035, .0016);
+      const D = [dd(), dd(), dd(), dd()];
+      const A = Math.min(b.w, b.h) / 4.4;
+      const cx = b.w / 2, cy = b.h / 2;
+      const pts = [];
+      for (let i = 0; i <= 9000; i++) {
+        const t = i * 0.021;
+        pts.push([
+          cx + A * (Math.sin(F[0] * t + P[0]) * Math.exp(-D[0] * i) + Math.sin(F[1] * t + P[1]) * Math.exp(-D[1] * i)),
+          cy + A * (Math.sin(F[2] * t + P[2]) * Math.exp(-D[2] * i) + Math.sin(F[3] * t + P[3]) * Math.exp(-D[3] * i)),
+        ]);
+      }
+      b.poly(pts);
+      return `f=${F.map(v => v.toFixed(2)).join(' ')}`;
+    },
+  },
+  {
+    id: 'clifford', name: 'Clifford attractor', kind: 'point cloud',
+    note: 'strange attractor, 120 k iterations',
+    desc: 'Pickover’s map. Two sines and two cosines per iteration, no state beyond x and y — the structure appears purely from where the orbit spends its time, which is exactly what a density buffer captures.',
+    formula: 'xₙ₊₁ = sin(a·yₙ) + c·cos(a·xₙ)\nyₙ₊₁ = sin(b·xₙ) + d·cos(b·yₙ)',
+    cost: 'heavy', ram: '24 KB density buffer',
+    costNote: '120 k iters ≈ 90 ms (S3)',
+    draw(b, r) {
+      const sign = () => (r() < 0.5 ? -1 : 1);
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const a = sign() * between(r, 1.1, 2.0), bb = sign() * between(r, 1.1, 2.0);
+        const c = between(r, -2, 2), d = between(r, -2, 2);
+        const res = plotOrbit(b, (x, y) => [
+          Math.sin(a * y) + c * Math.cos(a * x),
+          Math.sin(bb * x) + d * Math.cos(bb * y),
+        ], ITERS(b));
+        if (res.coverage > 0.06 || attempt === 23) {
+          if (res.acc) densityToBits(b, res.acc, res.gain);
+          return `a=${fmt(a)} b=${fmt(bb)} c=${fmt(c)} d=${fmt(d)}`;
+        }
+      }
+    },
+  },
+  {
+    id: 'dejong', name: 'De Jong attractor', kind: 'point cloud',
+    note: 'strange attractor, 120 k iterations',
+    desc: 'Same cost as Clifford, different character: sparser filaments and long sweeping arcs. Roughly one parameter set in four is visually interesting, so store a shortlist rather than sampling blind.',
+    formula: 'xₙ₊₁ = sin(a·yₙ) − cos(b·xₙ)\nyₙ₊₁ = sin(c·xₙ) − cos(d·yₙ)',
+    cost: 'heavy', ram: '24 KB density buffer',
+    costNote: '120 k iters ≈ 90 ms (S3)',
+    draw(b, r) {
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const p = [0, 0, 0, 0].map(() => (r() < 0.5 ? -1 : 1) * between(r, 1.0, 2.7));
+        const [a, bb, c, d] = p;
+        const res = plotOrbit(b, (x, y) => [
+          Math.sin(a * y) - Math.cos(bb * x),
+          Math.sin(c * x) - Math.cos(d * y),
+        ], ITERS(b));
+        if (res.coverage > 0.06 || attempt === 23) {
+          if (res.acc) densityToBits(b, res.acc, res.gain);
+          return `a=${fmt(a)} b=${fmt(bb)} c=${fmt(c)} d=${fmt(d)}`;
+        }
+      }
+    },
+  },
+  {
+    id: 'fern', name: 'IFS plant', kind: 'point cloud',
+    note: 'chaos game, 4 affine maps',
+    desc: 'Barnsley’s fern, with the four affine matrices jittered a little each time so the plant is a different species on every frame. Twelve multiply-adds per point — the cheapest way to get something organic.',
+    formula: '(x,y) ← Aᵢ·(x,y) + tᵢ,  i drawn from p',
+    cost: 'mid', ram: '24 KB density buffer',
+    costNote: '60 k points ≈ 25 ms',
+    draw(b, r) {
+      const j = s => 1 + between(r, -s, s);
+      const M = [
+        [0, 0, 0, 0.16 * j(.2), 0, 0, 0.01],
+        [0.85 * j(.06), 0.04 * j(.6), -0.04 * j(.6), 0.85 * j(.05), 0, 1.6 * j(.15), 0.85],
+        [0.2 * j(.4), -0.26 * j(.3), 0.23 * j(.3), 0.22 * j(.3), 0, 1.6 * j(.15), 0.07],
+        [-0.15 * j(.4), 0.28 * j(.3), 0.26 * j(.3), 0.24 * j(.3), 0, 0.44 * j(.4), 0.07],
+      ];
+      const acc = new Uint16Array(b.w * b.h);
+      let x = 0, y = 0;
+      const N = 60000;
+      const pts = new Float32Array(N * 2);
+      let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+      for (let i = 0; i < N; i++) {
+        const u = r();
+        let m = M[0], acc2 = 0;
+        for (const cand of M) { acc2 += cand[6]; if (u <= acc2) { m = cand; break; } }
+        const nx = m[0] * x + m[1] * y + m[4];
+        const ny = m[2] * x + m[3] * y + m[5];
+        x = nx; y = ny;
+        pts[i * 2] = x; pts[i * 2 + 1] = y;
+        if (i > 30) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y); }
+      }
+      const sc = Math.min((b.w - 6) / (maxx - minx || 1), (b.h - 6) / (maxy - miny || 1));
+      const ox = (b.w - (maxx - minx) * sc) / 2, oy = (b.h - (maxy - miny) * sc) / 2;
+      for (let i = 30; i < N; i++) {
+        const px = ((pts[i * 2] - minx) * sc + ox) | 0;
+        const py = (b.h - ((pts[i * 2 + 1] - miny) * sc + oy)) | 0;
+        if (px >= 0 && py >= 0 && px < b.w && py < b.h) acc[py * b.w + px]++;
+      }
+      densityToBits(b, acc, 0.85);
+      return `4 maps, jittered · 60 k pts`;
+    },
+  },
+  {
+    id: 'flow', name: 'Flow field', kind: 'field',
+    note: 'value noise + streamlines',
+    desc: 'Streamlines traced through a noise-driven angle field, with an occupancy grid rejecting lines that come too close to an existing one. That rejection step is what keeps a 1-bit render from going solid black.',
+    formula: 'θ(x,y) = 2π·noise(x/s, y/s)\np ← p + (cos θ, sin θ)',
+    cost: 'mid', ram: '3 KB occupancy grid',
+    costNote: '≈30 k noise lookups, ~35 ms',
+    draw(b, r) {
+      const n = noiseFactory((r() * 1e9) | 0);
+      const scale = between(r, 9, 26);
+      const turns = between(r, 1.2, 3.4);
+      const occ = new Uint8Array(b.w * b.h);
+      const step = 1.15, minGap = 2;
+      for (let s = 0; s < 900; s++) {
+        let x = r() * b.w, y = r() * b.h;
+        if (occ[(y | 0) * b.w + (x | 0)]) continue;
+        const seg = [];
+        for (let i = 0; i < 170; i++) {
+          const a = n(x / scale, y / scale) * TAU * turns;
+          x += Math.cos(a) * step; y += Math.sin(a) * step;
+          if (x < 1 || y < 1 || x >= b.w - 1 || y >= b.h - 1) break;
+          if (occ[(y | 0) * b.w + (x | 0)]) break;
+          seg.push([x, y]);
+        }
+        if (seg.length < 12) continue;
+        b.poly(seg);
+        for (const [px, py] of seg)
+          for (let dy = -minGap; dy <= minGap; dy++)
+            for (let dx = -minGap; dx <= minGap; dx++) {
+              const qx = (px | 0) + dx, qy = (py | 0) + dy;
+              if (qx >= 0 && qy >= 0 && qx < b.w && qy < b.h) occ[qy * b.w + qx] = 1;
+            }
+      }
+      return `scale=${fmt(scale)} turns=${fmt(turns)}`;
+    },
+  },
+  {
+    id: 'truchet', name: 'Truchet tiles', kind: 'tiling',
+    note: 'quarter arcs, 1 random bit per tile',
+    desc: 'Two quarter-circles per tile, orientation chosen by a single coin flip, and the arcs always join across edges. One bit of entropy per tile is the cheapest interesting image you can make — and it lands perfectly on a pixel grid.',
+    formula: 'tile(i,j) = rand() < ½ ? ◜◞ : ◝◟',
+    cost: 'light', ram: 'none',
+    costNote: '≈250 arcs, ~4 ms',
+    draw(b, r) {
+      const t = pick(r, [8, 12, 14, 16, 21, 24]);
+      const cols = Math.ceil(b.w / t), rows = Math.ceil(b.h / t);
+      const double = r() < 0.45;
+      const arc = (cx, cy, rad, a0) => {
+        let prev = null;
+        for (let k = 0; k <= 20; k++) {
+          const a = a0 + k / 20 * (Math.PI / 2);
+          const qx = cx + rad * Math.cos(a), qy = cy + rad * Math.sin(a);
+          if (prev) b.line(prev[0], prev[1], qx, qy);
+          prev = [qx, qy];
+        }
+      };
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const x = i * t, y = j * t, flip = r() < 0.5;
+        for (const rad of (double ? [t / 2, t / 4] : [t / 2])) {
+          if (flip) { arc(x, y, rad, 0); arc(x + t, y + t, rad, Math.PI); }
+          else { arc(x + t, y, rad, Math.PI / 2); arc(x, y + t, rad, -Math.PI / 2); }
+        }
+      }
+      return `tile=${t}px · ${cols}×${rows}${double ? ' · double' : ''}`;
+    },
+  },
+  {
+    id: 'maze', name: 'Perfect maze', kind: 'tiling',
+    note: 'recursive backtracker',
+    desc: 'A depth-first spanning tree of the cell grid, drawn as walls. Every maze is perfect — exactly one path between any two cells — and the algorithm is a stack of bytes, nothing more.',
+    formula: 'DFS over cells, carve wall on first visit',
+    cost: 'light', ram: '~1 KB stack + visited',
+    costNote: '≈600 cells, ~3 ms',
+    draw(b, r) {
+      const c = pick(r, [6, 7, 8, 10, 12]);
+      const cols = Math.floor((b.w - 2) / c), rows = Math.floor((b.h - 2) / c);
+      const ox = ((b.w - cols * c) / 2) | 0, oy = ((b.h - rows * c) / 2) | 0;
+      const vis = new Uint8Array(cols * rows);
+      const wallV = new Uint8Array((cols + 1) * rows).fill(1);
+      const wallH = new Uint8Array(cols * (rows + 1)).fill(1);
+      const stack = [0]; vis[0] = 1;
+      while (stack.length) {
+        const cur = stack[stack.length - 1];
+        const cx = cur % cols, cy = (cur / cols) | 0;
+        const cand = [];
+        if (cx > 0 && !vis[cur - 1]) cand.push(0);
+        if (cx < cols - 1 && !vis[cur + 1]) cand.push(1);
+        if (cy > 0 && !vis[cur - cols]) cand.push(2);
+        if (cy < rows - 1 && !vis[cur + cols]) cand.push(3);
+        if (!cand.length) { stack.pop(); continue; }
+        const dir = cand[(r() * cand.length) | 0];
+        if (dir === 0) { wallV[cy * (cols + 1) + cx] = 0; vis[cur - 1] = 1; stack.push(cur - 1); }
+        if (dir === 1) { wallV[cy * (cols + 1) + cx + 1] = 0; vis[cur + 1] = 1; stack.push(cur + 1); }
+        if (dir === 2) { wallH[cy * cols + cx] = 0; vis[cur - cols] = 1; stack.push(cur - cols); }
+        if (dir === 3) { wallH[(cy + 1) * cols + cx] = 0; vis[cur + cols] = 1; stack.push(cur + cols); }
+      }
+      for (let y = 0; y < rows; y++) for (let x = 0; x <= cols; x++)
+        if (wallV[y * (cols + 1) + x]) b.line(ox + x * c, oy + y * c, ox + x * c, oy + (y + 1) * c);
+      for (let y = 0; y <= rows; y++) for (let x = 0; x < cols; x++)
+        if (wallH[y * cols + x]) b.line(ox + x * c, oy + y * c, ox + (x + 1) * c, oy + y * c);
+      return `${cols}×${rows} cells @ ${c}px`;
+    },
+  },
+  {
+    id: 'quasi', name: 'Quasicrystal', kind: 'field',
+    note: '5–7 plane waves, Bayer dithered',
+    desc: 'Sum an odd number of cosine plane waves at equal angular spacing and you get a pattern with five-fold symmetry that never repeats. The continuous field has to be dithered, which gives it a fine engraved texture.',
+    formula: 'f(x,y) = Σₖ cos(2π·ν·(x cos θₖ + y sin θₖ) + φ)',
+    cost: 'heavy', ram: 'none',
+    costNote: '≈120 k cos, ~110 ms',
+    draw(b, r) {
+      const n = pick(r, [5, 5, 7, 3]);
+      const freq = between(r, 0.055, 0.16);
+      const phase = r() * TAU;
+      const rot = r() * TAU;
+      const dirs = [];
+      for (let k = 0; k < n; k++) dirs.push([Math.cos(rot + k * Math.PI / n), Math.sin(rot + k * Math.PI / n)]);
+      const contrast = between(r, 1.6, 3.2);
+      ditherField(b, (x, y) => {
+        let s = 0;
+        for (const [dx, dy] of dirs) s += Math.cos((x * dx + y * dy) * TAU * freq + phase);
+        const v = (s / n + 1) / 2;
+        return (v - 0.5) * contrast + 0.5;
+      });
+      return `${n} waves · ν=${fmt(freq)}`;
+    },
+  },
+  {
+    id: 'moire', name: 'Moiré rings', kind: 'field',
+    note: 'two ring families, XOR',
+    desc: 'Two sets of concentric circles from offset centres, combined with exclusive-or. No trig beyond a square root per pixel, and the interference fringes are naturally black-and-white — arguably the best value-for-cycles pattern here.',
+    formula: 'bit = ⌊d₁/λ⌋ ⊕ ⌊d₂/λ⌋',
+    cost: 'light', ram: 'none',
+    costNote: '2 sqrt/pixel, ~12 ms',
+    draw(b, r) {
+      const lam = between(r, 4, 11);
+      const lam2 = r() < 0.5 ? lam : lam * between(r, 0.82, 1.22);
+      const c1 = [between(r, .15, .85) * b.w, between(r, .15, .85) * b.h];
+      const c2 = [between(r, .15, .85) * b.w, between(r, .15, .85) * b.h];
+      for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) {
+        const d1 = Math.hypot(x - c1[0], y - c1[1]) / lam;
+        const d2 = Math.hypot(x - c2[0], y - c2[1]) / lam2;
+        if (((d1 | 0) ^ (d2 | 0)) & 1) b.px[y * b.w + x] = 1;
+      }
+      return `λ=${fmt(lam)}/${fmt(lam2)}`;
+    },
+  },
+  {
+    id: 'voronoi', name: 'Voronoi cells', kind: 'tiling',
+    note: 'brute force, edges only',
+    desc: 'Poisson-disc sites, then per pixel the two nearest distances: if they are nearly equal you are on a boundary. Brute force is fine at this resolution and needs no data structure at all.',
+    formula: 'edge ⇔ d₂(p) − d₁(p) < ε',
+    cost: 'mid', ram: 'site list only',
+    costNote: 'W·H·N ≈ 700 k ops, ~60 ms',
+    draw(b, r) {
+      const n = (between(r, 12, 34)) | 0;
+      const sites = [];
+      const minD = Math.min(b.w, b.h) / Math.sqrt(n) * 0.55;
+      for (let tries = 0; tries < 4000 && sites.length < n; tries++) {
+        const p = [between(r, 3, b.w - 3), between(r, 3, b.h - 3)];
+        if (sites.every(s => Math.hypot(s[0] - p[0], s[1] - p[1]) > minD)) sites.push(p);
+      }
+      const eps = between(r, 0.9, 1.9);
+      for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) {
+        let d1 = 1e9, d2 = 1e9;
+        for (const s of sites) {
+          const d = (s[0] - x) * (s[0] - x) + (s[1] - y) * (s[1] - y);
+          if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+        }
+        if (Math.sqrt(d2) - Math.sqrt(d1) < eps) b.px[y * b.w + x] = 1;
+      }
+      for (const s of sites) b.disc(s[0], s[1], 1.4);
+      return `${sites.length} sites · ε=${fmt(eps)}`;
+    },
+  },
+  {
+    id: 'ca', name: 'Elementary CA', kind: 'automaton',
+    note: 'Wolfram rule, 8 bits of program',
+    desc: 'One row of cells per pixel row, each generation a lookup on three neighbours. The entire generator is an 8-bit number — rule 30 is a chaos source, 110 is Turing-complete, 90 draws a Sierpiński triangle.',
+    formula: 'cᵢ\u2032 = rule ⟨cᵢ₋₁, cᵢ, cᵢ₊₁⟩',
+    cost: 'light', ram: 'two rows',
+    costNote: '~25 k lookups, <2 ms',
+    draw(b, r) {
+      const rule = pick(r, [30, 90, 110, 150, 105, 22, 60, 90, 150]);
+      const zoom = pick(r, [1, 1, 2]);
+      const W = Math.ceil(b.w / zoom), H = Math.ceil(b.h / zoom);
+      let row = new Uint8Array(W);
+      if (r() < 0.8 || rule === 110) row[W >> 1] = 1;
+      else for (let i = 0; i < W; i++) row[i] = r() < 0.5 ? 1 : 0;
+      if (rule === 110) for (let i = 0; i < W; i++) row[i] = r() < 0.35 ? 1 : 0;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) if (row[x])
+          for (let dy = 0; dy < zoom; dy++) for (let dx = 0; dx < zoom; dx++) b.set(x * zoom + dx, y * zoom + dy);
+        const next = new Uint8Array(W);
+        for (let x = 0; x < W; x++) {
+          const l = row[(x - 1 + W) % W], c = row[x], rr = row[(x + 1) % W];
+          next[x] = (rule >> ((l << 2) | (c << 1) | rr)) & 1;
+        }
+        row = next;
+      }
+      return `rule ${rule} · zoom ${zoom}×`;
+    },
+  },
+  {
+    id: 'lsys', name: 'L-system tree', kind: 'flower',
+    note: 'stochastic branching + blossoms',
+    desc: 'Recursive branching with random angle and length ratios, discs dropped at the tips. It is the only pattern here with an obvious top and bottom, which makes it the one that reads as a picture rather than a texture on a brooch.',
+    formula: 'F → F[+F][−F], depth ≤ 10',
+    cost: 'light', ram: 'recursion depth ≈ 10',
+    costNote: '≈2 k segments, ~4 ms',
+    draw(b, r) {
+      const spread = between(r, 0.28, 0.68);
+      const ratio = between(r, 0.62, 0.78);
+      const depth = 8 + ((r() * 3) | 0);
+      const len0 = b.h * between(r, 0.2, 0.3);
+      const blossom = r() < 0.7;
+      const branch = (x, y, a, len, d) => {
+        const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+        b.line(x, y, x2, y2);
+        if (d === 0) { if (blossom) b.disc(x2, y2, between(r, 1, 2.6)); return; }
+        const k = r() < 0.16 ? 3 : 2;
+        for (let i = 0; i < k; i++) {
+          const off = (i - (k - 1) / 2) * spread * 2 + between(r, -0.12, 0.12);
+          branch(x2, y2, a + off, len * ratio * between(r, 0.9, 1.08), d - 1);
+        }
+      };
+      branch(b.w / 2, b.h - 2, -Math.PI / 2, len0, depth);
+      return `depth=${depth} spread=${fmt(spread)} r=${fmt(ratio)}`;
+    },
+  },
+  {
+    id: 'circles', name: 'Circle packing', kind: 'tiling',
+    note: 'greedy grow-and-stop',
+    desc: 'Drop a candidate centre, grow the radius until it touches a neighbour or the edge, keep it if it exceeds a minimum. Purely outlines, so the panel shows crisp rings with nothing to dither.',
+    formula: 'rᵢ = min(dist to nearest circle − rⱼ, edge)',
+    cost: 'mid', ram: 'circle list',
+    costNote: '≈4 k trials, ~20 ms',
+    draw(b, r) {
+      const circles = [];
+      const maxR = Math.min(b.w, b.h) / between(r, 3, 7);
+      const minR = between(r, 1.8, 3.6);
+      for (let t = 0; t < 4000 && circles.length < 220; t++) {
+        const x = between(r, 2, b.w - 2), y = between(r, 2, b.h - 2);
+        let rad = Math.min(x, y, b.w - x, b.h - y, maxR);
+        for (const c of circles) rad = Math.min(rad, Math.hypot(c[0] - x, c[1] - y) - c[2] - 1);
+        if (rad < minR) continue;
+        circles.push([x, y, rad]);
+        b.ring(x, y, rad);
+        if (rad > 6 && r() < 0.4) b.ring(x, y, rad * between(r, 0.4, 0.7));
+      }
+      return `${circles.length} circles · rₘₐₓ=${fmt(maxR)}`;
+    },
+  },
+];
+
+/* ------------------------------------------------------------------
+   Rendering + UI
+------------------------------------------------------------------- */
+const INK = [0x0f, 0x11, 0x08], FIELD = [0xa8, 0xae, 0xa0];
+
+function paint(canvas, bmp, invert) {
+  canvas.width = bmp.w; canvas.height = bmp.h;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(bmp.w, bmp.h);
+  const d = img.data;
+  for (let i = 0; i < bmp.px.length; i++) {
+    const on = invert ? !bmp.px[i] : !!bmp.px[i];
+    const c = on ? INK : FIELD;
+    d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+const state = {
+  res: [168, 144],
+  invert: false,
+  current: 0,
+  seeds: PATTERNS.map((_, i) => 1000 + i * 7919),
+  auto: null,
+};
+
+const $ = id => document.getElementById(id);
+const heroCanvas = $('hero');
+
+function render(idx, canvas) {
+  const p = PATTERNS[idx];
+  const bmp = new Bitmap(state.res[0], state.res[1]);
+  const r = rng(state.seeds[idx]);
+  let params = '';
+  try { params = p.draw(bmp, r) || ''; } catch (e) { console.error(p.id, e); }
+  paint(canvas, bmp, state.invert);
+  return params;
+}
+
+function loadHero(idx) {
+  state.current = idx;
+  const p = PATTERNS[idx];
+  const params = render(idx, heroCanvas);
+  $('hero-kind').textContent = p.kind + ' · ' + p.note;
+  $('hero-name').textContent = p.name;
+  $('hero-desc').textContent = p.desc;
+  $('hero-formula').textContent = p.formula;
+  $('hero-seed').textContent = '0x' + state.seeds[idx].toString(16).toUpperCase();
+  $('hero-params').textContent = params;
+  $('hero-cost').textContent = p.costNote;
+  $('hero-ram').textContent = p.ram;
+  for (const el of document.querySelectorAll('.card'))
+    el.setAttribute('aria-current', String(Number(el.dataset.i) === idx));
+}
+
+function buildGrid() {
+  const grid = $('grid');
+  grid.innerHTML = '';
+  PATTERNS.forEach((p, i) => {
+    const card = document.createElement('button');
+    card.className = 'card'; card.dataset.i = i; card.type = 'button';
+    const cv = document.createElement('canvas'); cv.className = 'glass';
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = p.name;
+    const note = document.createElement('span'); note.className = 'note';
+    note.innerHTML = `<span class="cost ${p.cost}">${p.cost}</span> ${p.note}`;
+    card.append(cv, name, note);
+    card.addEventListener('click', () => {
+      if (state.current === i) state.seeds[i] = (Math.random() * 2 ** 31) | 0;
+      loadHero(i); render(i, cv);
+    });
+    grid.append(card);
+  });
+  renderAllCards();
+}
+
+function renderAllCards() {
+  const cards = [...document.querySelectorAll('.card')];
+  let i = 0;
+  const step = () => {
+    if (i >= cards.length) return;
+    render(Number(cards[i].dataset.i), cards[i].querySelector('canvas'));
+    i++;
+    (window.requestIdleCallback || requestAnimationFrame)(step);
+  };
+  step();
+}
+
+$('reseed').addEventListener('click', () => {
+  state.seeds[state.current] = (Math.random() * 2 ** 31) | 0;
+  loadHero(state.current);
+  render(state.current, document.querySelector(`.card[data-i="${state.current}"] canvas`));
+});
+$('next').addEventListener('click', () => advance());
+function advance() {
+  const nxt = (state.current + 1) % PATTERNS.length;
+  state.seeds[nxt] = (Math.random() * 2 ** 31) | 0;
+  loadHero(nxt);
+  render(nxt, document.querySelector(`.card[data-i="${nxt}"] canvas`));
+}
+$('auto').addEventListener('click', e => {
+  const on = e.currentTarget.getAttribute('aria-pressed') === 'true';
+  e.currentTarget.setAttribute('aria-pressed', String(!on));
+  if (on) { clearInterval(state.auto); state.auto = null; }
+  else state.auto = setInterval(advance, 5000);
+});
+$('invert').addEventListener('click', e => {
+  state.invert = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', String(state.invert));
+  loadHero(state.current); renderAllCards();
+});
+$('res').addEventListener('change', e => {
+  state.res = e.target.value.split('x').map(Number);
+  $('gridres').textContent = `rendered at ${state.res[0]} × ${state.res[1]}, one bit per pixel`;
+  loadHero(state.current); renderAllCards();
+});
+
+buildGrid();
+loadHero(0);
+$('gridres').textContent = 'rendered at 168 × 144, one bit per pixel';
+</script>
+</body>
+</html>

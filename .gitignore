@@ -1,0 +1,5 @@
+# Build output — regenerate with ./build-uf2.sh
+build/
+
+# macOS
+.DS_Store
